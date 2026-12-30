@@ -35,11 +35,22 @@ jobs:
           echo "$HOME/.bin" >> $GITHUB_PATH
 
       - name: Sync LineageOS 23.2
-        run: |
-          mkdir -p ~/android/lineage
-          cd ~/android/lineage
-          repo init -u https://github.com/LineageOS/android.git -b lineage-23.2 --git-lfs
-          repo sync -c -j$(nproc) --force-sync --no-clone-bundle --no-tags
+  run: |
+    set -e
+    mkdir -p ~/android/lineage
+    cd ~/android/lineage
+    repo init -u https://github.com/LineageOS/android.git -b lineage-23.2 --git-lfs
+
+    echo "=== Sync attempt 1 ==="
+    repo sync -c -j$(nproc) --force-sync --no-clone-bundle --no-tags \
+      --retry-fetches=3 --fail-fast 2>&1 | tee /tmp/sync.log
+
+    echo "=== Attempt 1 failed, retrying in 10s ==="
+    sleep 10
+
+    echo "=== Sync attempt 2 ==="
+    repo sync -c -j$(nproc) --force-sync --no-clone-bundle --no-tags \
+      --retry-fetches=3 --fail-fast 2>&1 | tee -a /tmp/sync.log
 
       - name: Copy device trees
         run: |
